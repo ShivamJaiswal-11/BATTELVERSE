@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="hi-Latn"><head><meta charset="utf-8">
+<title>Toofan Arena</title>
+<meta name="claude:search" content="Toofan Arena is a 3D third-person multiplayer arena shooting game. Players pick a name and outfit in the lobby, then move, aim and fire in a desert arena against other online players or practice bots. Touch and keyboard controls.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+:root{--bg:#1d3b47;--panel:#f3e6c8;--ink:#16252b;--hot:#e4572e}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+body>canvas{position:fixed;inset:0}
+#lobby{position:fixed;left:0;right:0;bottom:0;background:var(--panel);padding:14px 16px calc(14px + env(safe-area-inset-bottom));max-height:60%;overflow:auto}
+h1{margin:0 0 6px;font:italic 900 32px Impact,system-ui,sans-serif}
+input,button{font:inherit;border:2px solid var(--ink);border-radius:4px;padding:10px}
+button{background:var(--hot);color:#fff;font-weight:800}
+.sw{width:36px;height:36px;margin-right:6px}
+#hud{display:none;position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 1px 3px #000}
+#stat{position:absolute;top:calc(8px + env(safe-area-inset-top));left:12px;font-weight:800;white-space:pre-line}
+#cross{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-size:28px}
+#stick,#fire,#exit{position:absolute;pointer-events:auto;border-radius:50%}
+#stick{left:20px;bottom:30px;width:120px;height:120px;border:3px solid #fff8;background:#0003}
+#fire{right:24px;bottom:50px;width:88px;height:88px}
+#exit{top:calc(8px + env(safe-area-inset-top));right:10px;border-radius:4px}
+#lobby{top:0;right:auto;width:min(340px,48%);max-height:none;box-sizing:border-box;padding-left:calc(14px + env(safe-area-inset-left))}
+#stat{top:136px;font-size:13px}#map{position:absolute;left:12px;top:8px;border:2px solid #fff;border-radius:6px;background:#0006}
+#hp{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:200px;background:#0007;border:2px solid #fff}#hp i{display:block;height:12px;background:#5ed16a}
+#info{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);font-weight:800;white-space:nowrap}
+#jump,#reload,#heal{position:absolute;pointer-events:auto;border-radius:50%;width:60px;height:60px;padding:0;font-size:13px;background:#000a}
+#jump{right:30px;bottom:150px}#reload{right:125px;bottom:30px}#heal{right:125px;bottom:105px}#fire{bottom:45px}
+#turn{display:none;position:fixed;inset:0;z-index:9;background:#16252b;color:#fff;place-items:center;text-align:center;font-size:22px;padding:30px}
+@media (orientation:portrait) and (pointer:coarse){#turn{display:grid}}
+</style></head><body>
+<div id="turn">Phone ko aada (landscape) karo.<br>Auto-rotate on rakho.</div><div id="lobby"><h1>Toofan Arena</h1>
+<div id="net">Server se jud rahe hain…</div>
+<p><input id="name" maxlength="12" placeholder="Apna naam"> <button id="play">Match me utro</button></p>
+<div id="skins"></div>
+<p>Phone: gol stick se chalo, screen ghasit ke ghumo, Fire dabao.<br>PC: WASD, mouse drag, Space.</p></div>
+<div id="hud"><canvas id="map" width="120" height="120" style="position:absolute;inset:auto;left:12px;top:8px"></canvas><div id="info"></div><div id="hp"><i></i></div><button id="jump">Jump</button><button id="reload">Reload</button><button id="heal">Medkit</button><div id="stat"></div><div id="cross">+</div><div id="stick"></div><button id="fire">Fire</button><button id="exit">Lobby</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),COL=[0xe4572e,0x2e86ab,0x8e44ad,0xf2b134,0x2a9d5c];
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0x8fc7d6);S.fog=new THREE.Fog(0x8fc7d6,40,110);
+const C=new THREE.PerspectiveCamera(65,1,.1,200);
+S.add(new THREE.HemisphereLight(0xffffff,0x886644,1));
+function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}addEventListener('resize',size);size();
+function box(w,h,d,c,x,y,z,p=S){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);p.add(m);return m}
+box(80,1,80,0xd9b77a,0,-.5,0);
+const W=[[0,0,8,8],[-20,-18,10,3],[18,-20,3,12],[-22,16,3,12],[20,18,10,3],[-12,4,3,3],[13,-3,3,3],[2,24,6,2],[-3,-26,6,2],[0,-40,80,1],[0,40,80,1],[-40,0,1,80],[40,0,1,80]];
+W.forEach(([x,z,w,d],i)=>box(w,i?3:6,d,i>8?0x6b4f3a:i%2?0x3f7d6e:0xb8593b,x,i?1.5:3,z));
+[[-28,-4],[28,4],[-8,-30],[8,30],[-30,30],[30,-30]].forEach(([x,z])=>{W.push([x,z,5,5]);box(5,3.5,5,0xe8d3a2,x,1.75,z);box(6,.6,6,0x9c3d2e,x,3.8,z)});
+[[-15,-8],[16,10],[-6,20],[7,-18],[-33,-28],[34,26],[-18,30],[22,-34],[-35,6],[35,-10]].forEach(([x,z])=>{W.push([x,z,1,1]);box(.8,3,.8,0x6b4f3a,x,1.5,z);box(3,2.4,3,0x3f7d46,x,4,z)});
+const loot=[[-25,-25],[25,25],[-25,8],[25,-8],[0,13],[0,-13],[-10,-20],[10,20]].map(([x,z])=>({x,z,t:0,m:box(.9,.6,.9,0x34d058,x,.3,z)}));
+const ring=new THREE.Mesh(new THREE.CylinderGeometry(1,1,14,64,1,true),new THREE.MeshBasicMaterial({color:0x3b82f6,transparent:true,opacity:.25,side:THREE.DoubleSide}));S.add(ring);
+let y=0,vy=0,ammo=30,rel=0,kits=1,zt=0,zr=55;
+function reload(){if(!rel&&ammo<30)rel=1.5}
+function jump(){if(!y&&!dead)vy=7}
+function heal(){if(kits&&me.hp<100&&!dead){kits--;me.hp=Math.min(100,me.hp+50)}}
+$('jump').onpointerdown=jump;$('reload').onpointerdown=reload;$('heal').onpointerdown=heal;
+addEventListener('keydown',e=>{if(!play)return;if(e.code==='KeyR')reload();if(e.code==='KeyJ')jump();if(e.code==='KeyH')heal()});
+const blocked=(x,z,r)=>W.some(([a,b,w,d])=>Math.abs(x-a)<w/2+r&&Math.abs(z-b)<d/2+r);
+function man(c){const g=new THREE.Group();
+ g.legs=[-.25,.25].map(x=>box(.35,.9,.4,0x26343b,x,.45,0,g));
+ box(.95,1,.55,c,0,1.4,0,g);box(.6,.6,.6,0xc98f65,0,2.2,0,g);box(.68,.2,.68,c,0,2.55,0,g);
+ box(.25,.8,.25,c,-.62,1.45,0,g);box(.25,.25,.8,c,.62,1.6,-.3,g);box(.2,.2,1.3,0x222222,.45,1.5,-.8,g);
+ S.add(g);return g}
+function spawn(){let x,z;do{x=Math.random()*70-35;z=Math.random()*70-35}while(blocked(x,z,1));return{x,z}}
+let skin=0,me={...spawn(),a:0,hp:100},k=0,d=0,by='',dmg={},play=false,dead=0,room=null,myId='',cool=0,flash=0;
+let hero=man(COL[0]);
+COL.forEach((c,i)=>{const b=document.createElement('button');b.className='sw';b.style.background='#'+c.toString(16).padStart(6,'0');b.setAttribute('aria-label','Outfit '+(i+1));b.onclick=()=>{skin=i;S.remove(hero);hero=man(c)};$('skins').append(b)});
+const others={},seen={},deaths={};
+const bots=[0,1,2].map(i=>({...spawn(),a:0,hp:100,cool:2+i,m:man(0x555555)}));
+const num=(v,f=0)=>Number.isFinite(v)?v:f;
+function hurt(n,who){if(!play||dead)return;me.hp-=n;flash=.25;if(me.hp<=0){me.hp=0;d++;by=who;dead=3}}
+function peers(list){
+ const self=list.find(p=>p.isMe&&p.sameTab);if(self)myId=self.peer;
+ const live=new Set();
+ for(const p of list){const q=p.presence;if(p.sameTab||!q||!q.on)continue;const id=p.peer;live.add(id);
+  let o=others[id];const s=Math.abs(num(q.s)|0)%5;
+  if(!o){o=others[id]={m:man(COL[s])};o.m.position.set(num(q.x),0,num(q.z))}
+  Object.assign(o,{y:num(q.y),x:num(q.x),z:num(q.z),a:num(q.a),hp:num(q.hp),n:String(q.n||'Player').slice(0,12),k:num(q.k)});
+  const v=num(q.h&&q.h[myId]),delta=v-(seen[id]||0);seen[id]=v;if(delta>0)hurt(Math.min(delta,60),id);
+  const dd=num(q.d);if(id in deaths&&dd>deaths[id]&&q.by===myId)k++;deaths[id]=dd;
+ }
+ for(const id in others)if(!live.has(id)){S.remove(others[id].m);delete others[id]}
+ $('net').textContent='Online server juda hua. Abhi arena me: '+(Object.values(others).map(o=>o.n).join(', ')||'koi aur nahi, bots se practice karo');
+}
+const offline=()=>$('net').textContent='Online server yahan nahi mila. Bots ke saath khel sakte ho.';
+function connect(){const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
+ ws.onopen=()=>room={presence:p=>{if(ws.readyState===1)ws.send(JSON.stringify(p));return Promise.resolve()}};
+ ws.onmessage=e=>{const m=JSON.parse(e.data);peers(Object.entries(m.peers).map(([id,presence])=>({peer:id,presence,isMe:id===m.you,sameTab:id===m.you})))};
+ ws.onclose=()=>{room=null;peers([]);offline();setTimeout(connect,2000)}}
+connect();
+setInterval(()=>{if(!room)return;room.presence({y:+y.toFixed(1),on:play&&!dead?true:play,x:+me.x.toFixed(2),z:+me.z.toFixed(2),a:+me.a.toFixed(2),hp:me.hp,s:skin,n:$('name').value||'Player',k,d,by,h:dmg}).catch(()=>{})},80);
+$('play').onclick=()=>{Object.assign(me,spawn(),{hp:100});dead=0;play=true;y=30;vy=0;ammo=30;rel=0;kits=1;
+ const el=document.documentElement;if(el.requestFullscreen)el.requestFullscreen().then(()=>screen.orientation.lock('landscape')).catch(()=>{});$('lobby').style.display='none';$('hud').style.display='block';$('name').blur()};
+$('exit').onclick=()=>{play=false;$('lobby').style.display='';$('hud').style.display='none'};
+const keys={};let firing=false,jx=0,jy=0,jid=null,lid=null,lx=0;
+addEventListener('keydown',e=>{if(e.target.id!=='name')keys[e.code]=1});addEventListener('keyup',e=>keys[e.code]=0);
+const st=$('stick');
+function joy(e){const r=st.getBoundingClientRect();jx=Math.max(-1,Math.min(1,(e.clientX-r.x-60)/50));jy=Math.max(-1,Math.min(1,(e.clientY-r.y-60)/50))}
+st.onpointerdown=e=>{jid=e.pointerId;st.setPointerCapture(jid);joy(e)};
+st.onpointermove=e=>{if(e.pointerId===jid)joy(e)};
+st.onpointerup=st.onpointercancel=()=>{jid=null;jx=jy=0};
+const fb=$('fire');fb.onpointerdown=e=>{fb.setPointerCapture(e.pointerId);firing=true};fb.onpointerup=fb.onpointercancel=()=>firing=false;
+R.domElement.onpointerdown=e=>{lid=e.pointerId;lx=e.clientX};
+addEventListener('pointermove',e=>{if(e.pointerId===lid){me.a-=(e.clientX-lx)*.007;lx=e.clientX}});
+addEventListener('pointerup',e=>{if(e.pointerId===lid)lid=null});
+function tracer(x,z,x2,z2){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,1.5,z),new THREE.Vector3(x2,1.5,z2)]),new THREE.LineBasicMaterial({color:0xfff27a}));S.add(l);setTimeout(()=>{S.remove(l);l.geometry.dispose();l.material.dispose()},70)}
+function shoot(){const fx=-Math.sin(me.a),fz=-Math.cos(me.a),targets=[...Object.entries(others),...bots.map(b=>['bot',b])];let t=1,x,z,hit;
+ for(;t<50&&!hit;t+=.4){x=me.x+fx*t;z=me.z+fz*t;if(blocked(x,z,0))break;hit=targets.find(([,o])=>o.hp>0&&!(o.y>2)&&Math.hypot(o.x-x,o.z-z)<.9)}
+ tracer(me.x,me.z,x,z);if(!hit)return;const[id,o]=hit;
+ if(id==='bot'){o.hp-=20;if(o.hp<=0){k++;Object.assign(o,spawn(),{hp:100})}}else dmg={...dmg,[id]:(dmg[id]||0)+15}}
+function walk(o,dx,dz){if(!blocked(o.x+dx,o.z,.6))o.x+=dx;if(!blocked(o.x,o.z+dz,.6))o.z+=dz}
+const clock=new THREE.Clock();let T=0;
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);T+=dt;cool-=dt;flash-=dt;
+ const solo=!Object.keys(others).length;
+ if(play&&!dead){
+  const f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-jy,r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+jx,l=Math.max(1,Math.hypot(f,r)),v=9*dt/l,s=Math.sin(me.a),c=Math.cos(me.a);
+  walk(me,(-s*f+c*r)*v,(-c*f-s*r)*v);
+  hero.legs.forEach((g,i)=>g.rotation.x=(f||r)?Math.sin(T*12+i*Math.PI)*.6:0);
+  if(y>0||vy>0){vy=y>3?-7:vy-18*dt;y=Math.max(0,y+vy*dt);if(!y)vy=0}
+  if(rel){rel-=dt;if(rel<=0){rel=0;ammo=30}}
+  if((firing||keys.Space)&&cool<=0&&!rel&&y<2){if(ammo){cool=.2;ammo--;shoot()}else reload()}
+  zt-=dt;if(zt<=0){zt=.5;if(Math.hypot(me.x,me.z)>zr)hurt(3,'zone')}
+  for(const p of loot)if(p.m.visible&&!y&&Math.hypot(p.x-me.x,p.z-me.z)<1.2){kits++;p.m.visible=false;p.t=20}
+ }else if(dead){dead-=dt;if(dead<=0){dead=0;me.hp=100;y=30;vy=0;ammo=30;rel=0;Object.assign(me,spawn())}}
+ for(const b of bots){b.m.visible=solo;if(!solo){b.hp=0;continue}if(b.hp<=0){Object.assign(b,spawn(),{hp:100})}
+  const dx=me.x-b.x,dz=me.z-b.z,q=Math.hypot(dx,dz)||1;b.a=Math.atan2(-dx,-dz);
+  if(play&&!dead&&y<2){if(q>10)walk(b,dx/q*3*dt,dz/q*3*dt);b.cool-=dt;
+   let clear=q<25;for(let t=1;clear&&t<q;t+=.5)if(blocked(b.x+dx/q*t,b.z+dz/q*t,0))clear=false;
+   if(clear&&b.cool<=0){b.cool=1.4;tracer(b.x,b.z,me.x,me.z);if(Math.random()<.6)hurt(8,'bot')}}
+  b.m.position.set(b.x,0,b.z);b.m.rotation.y=b.a}
+ for(const o of Object.values(others)){o.m.position.lerp(new THREE.Vector3(o.x,o.y||0,o.z),.25);o.m.rotation.y=o.a;o.m.visible=o.hp>0}
+ hero.position.set(me.x,y,me.z);hero.rotation.y=me.a;hero.visible=!dead;
+ const s=Math.sin(me.a),c=Math.cos(me.a);
+ if(play){C.position.set(me.x+s*7+c*1.2,y+4.5,me.z+c*7-s*1.2);C.lookAt(me.x-s*6+c*1.2,y+1.5,me.z-c*6-s*1.2)}
+ else{C.position.set(me.x-s*6,2.5,me.z-c*6);C.lookAt(me.x,0,me.z)}
+ const top=Object.values(others).map(o=>o.n+' '+o.k).join('\n');
+ $('stat').textContent='Kills '+k+'  Out '+d+(dead?'\nAap out ho gaye, wapas aa rahe ho…':'')+(top?'\n\nDusre players:\n'+top:'\nBot practice');
+ $('hud').style.background=flash>0?'#f003':'none';
+ zr=Math.max(10,55-(Date.now()/1000%180)*.3);ring.scale.set(zr,1,zr);
+ for(const p of loot){if(p.t>0){p.t-=dt;if(p.t<=0)p.m.visible=true}p.m.rotation.y+=dt}
+ if(play){$('hp').firstChild.style.width=Math.max(0,me.hp)+'%';
+  const alive=(dead?0:1)+(solo?bots.length:Object.values(others).filter(o=>o.hp>0).length);
+  $('info').textContent='Ammo '+(rel?'reload…':ammo)+' | Medkit '+kits+' | Alive '+alive+(Math.hypot(me.x,me.z)>zr?' | Zone me aao!':'');
+  const g=$('map').getContext('2d'),P=v=>60+v*1.5;g.clearRect(0,0,120,120);
+  g.fillStyle='#fff6';W.slice(0,-1).forEach(([x,z,w,d])=>g.fillRect(P(x-w/2),P(z-d/2),w*1.5,d*1.5));
+  g.strokeStyle='#4ea1ff';g.beginPath();g.arc(60,60,zr*1.5,0,7);g.stroke();
+  g.fillStyle='#34d058';loot.forEach(p=>p.m.visible&&g.fillRect(P(p.x)-2,P(p.z)-2,4,4));
+  g.save();g.translate(P(me.x),P(me.z));g.rotate(-me.a);g.fillStyle='#ffd23f';g.beginPath();g.moveTo(0,-6);g.lineTo(4,4);g.lineTo(-4,4);g.fill();g.restore()}
+ R.render(S,C)}
+loop();
+</script></body></html>
